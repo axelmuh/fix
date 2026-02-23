@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>catur · ocean depth</title>
+    <!-- Font Awesome 6 (free) untuk ikon catur yang jelas dan kontras -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            background-color: #0A1F44; /* deep sea */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+        }
+
+        /* aplikasi utama ocean depth */
+        .chess-wrapper {
+            width: 100%;
+            max-width: 700px;
+            background-color: #1A2E5C; /* ocean blue */
+            border-radius: max(20px, min(5vw, 42px));
+            padding: clamp(16px, 4vw, 28px);
+            box-shadow: 0 20px 40px rgba(0, 10, 30, 0.9), inset 0 1px 2px rgba(255,255,255,0.1);
+            border: 1px solid #2D4480;
+        }
+
+        /* header dengan tema laut */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px 10px;
+            margin-bottom: clamp(16px, 3vw, 24px);
+        }
+
+        .title-section {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .title-section h1 {
+            font-size: clamp(1.6rem, 6vw, 2.2rem);
+            font-weight: 500;
+            background: linear-gradient(135deg, #8AC6D0, #48CAE4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px #0A2A5A;
+        }
+
+        .title-section span {
+            color: #8AC6D0;
+            background: #0A2A5A;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+            border: 1px solid #48CAE4;
+            white-space: nowrap;
+        }
+
+        /* panel status dan giliran */
+        .status-panel {
+            display: flex;
+            align-items: center;
+            gap: clamp(12px, 3vw, 20px);
+            background: #0A2A5A;
+            padding: 8px 18px;
+            border-radius: 40px;
+            border: 1px solid #48CAE4;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .turn-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #F8F9FA;
+            font-weight: 500;
+            font-size: clamp(1rem, 4vw, 1.2rem);
+        }
+
+        .turn-badge {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1A5F7A;
+            border: 2px solid #48CAE4;
+            box-shadow: 0 0 10px #48CAE4;
+        }
+
+        .turn-badge i {
+            font-size: 1.3rem;
+            color: white;
+            filter: drop-shadow(0 2px 3px black);
+        }
+
+        .turn-text {
+            color: #FF9F1C;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-reset {
+            background: #1A4A7A;
+            border: none;
+            color: #8AC6D0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid #48CAE4;
+            box-shadow: 0 6px 0 #0A2A5A, 0 0 12px #48CAE4;
+            transition: 0.1s;
+        }
+
+        .btn-reset:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0A2A5A, 0 0 15px #48CAE4;
+        }
+
+        /* papan catur grid 8x8 */
+        .chessboard {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 2px;
+            background-color: #0A2A5A; /* warna sela */
+            padding: 4px;
+            border-radius: 16px;
+            border: 3px solid #2D5F8C;
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.7), inset 0 0 10px #1A5F7A;
+            margin: 15px 0 10px;
+        }
+
+        /* sel kotak catur */
+        .square {
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(1.6rem, 6vw, 2.8rem); /* ikon proporsional */
+            cursor: pointer;
+            transition: 0.1s;
+            border-radius: 6px;
+            background-color: transparent; /* diatur oleh js/generate */
+            text-shadow: 0 3px 4px black;
+        }
+
+        /* warna kotak terang dan gelap (nuansa laut) */
+        .square.light {
+            background-color: #8AC6D0; /* seafoam terang */
+        }
+        .square.dark {
+            background-color: #1A5F7A; /* deep aqua */
+        }
+
+        /* highlight untuk kotak terpilih */
+        .square.selected {
+            outline: 4px solid #FF9F1C;
+            outline-offset: -1px;
+            transform: scale(1.02);
+            filter: brightness(1.2);
+            z-index: 2;
+            position: relative;
+        }
+
+        /* highlight kemungkinan gerakan (opsional) */
+        .square.possible-move {
+            position: relative;
+        }
+        .square.possible-move::after {
+            content: '';
+            position: absolute;
+            width: 22%;
+            height: 22%;
+            background: #FF9F1C;
+            border-radius: 50%;
+            opacity: 0.7;
+            box-shadow: 0 0 12px #FF9F1C;
+            pointer-events: none;
+        }
+
+        /* warna pion putih terang benderang */
+        .white-piece {
+            color: #FFFFFF !important;
+            text-shadow: 0 0 12px white, 0 4px 6px black;
+            filter: drop-shadow(0 0 5px #c0e0ff);
+        }
+
+        /* warna pion hitam kontras putih juga? sesuai permintaan: "pion hitam gambar dibuat putih" 
+           tapi biar beda, kita kasih efek gelap dengan outline tipis agar tetap putih tapi terlihat sebagai hitam */
+        .black-piece {
+            color: #F0F0F0 !important;  /* putih terang juga */
+            text-shadow: 0 0 12px #aaccff, 0 4px 6px black;
+            filter: drop-shadow(0 0 4px #6d8eb0);
+            /* tambahkan latar gelap samar? tapi kita biarkan putih agar kontras dengan kotak */
+        }
+
+        /* tambahan sedikit identitas hitam via stroke */
+        .black-piece i {
+            -webkit-text-stroke: 1.2px #0A1F44;
+            text-stroke: 1.2px #0A1F44;
+        }
+
+        /* footer */
+        .footer {
+            display: flex;
+            justify-content: center;
+            color: #48CAE4;
+            font-size: clamp(0.7rem, 2.5vw, 0.8rem);
+            letter-spacing: 2px;
+            margin-top: 12px;
+            opacity: 0.9;
+        }
+
+        .footer span::before,
+        .footer span::after {
+            content: '🌊';
+            margin: 0 6px;
+            opacity: 0.7;
+        }
+
+        /* responsive kecil */
+        @media (max-width: 450px) {
+            .chessboard {
+                gap: 1px;
+                padding: 2px;
+            }
+            .square {
+                font-size: clamp(1.3rem, 5vw, 2rem);
+            }
+            .turn-indicator {
+                font-size: 0.9rem;
+            }
+        }
+
+        /* landscape */
+        @media (max-height: 550px) and (orientation: landscape) {
+            .chess-wrapper {
+                padding: 8px;
+            }
+            .square {
+                font-size: clamp(1.2rem, 4vh, 2.2rem);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chess-wrapper">
+        <div class="header">
+            <div class="title-section">
+                <h1>♜ kedalaman</h1>
+                <span>ocean chess</span>
+            </div>
+            <div class="status-panel">
+                <div class="turn-indicator" id="turnIndicator">
+                    <span class="turn-badge" id="turnBadge"><i class="fas fa-chess-pawn"></i></span>
+                    <span class="turn-text" id="turnText">Putih</span>
+                </div>
+                <button class="btn-reset" id="resetBtn"><i class="fas fa-undo-alt"></i></button>
+            </div>
+        </div>
+
+        <!-- papan catur 8x8 akan di-generate JS -->
+        <div class="chessboard" id="chessboard"></div>
+
+        <div class="footer">
+            <span>samudra taktis</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---- Inisialisasi papan catur ----
+            // Pion putih: huruf kecil, hitam: huruf besar (standar)
+            // Tapi kita tampilkan dengan icon Font Awesome
+            const boardElement = document.getElementById('chessboard');
+            const turnBadge = document.getElementById('turnBadge');
+            const turnText = document.getElementById('turnText');
+            const resetBtn = document.getElementById('resetBtn');
+
+            // Posisi awal catur (FEN awal)
+            let board = [
+                ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'],
+                ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['', '', '', '', '', '', '', ''],
+                ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+                ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R']
+            ];
+
+            // Mapping piece ke icon Font Awesome
+            function getPieceIcon(piece) {
+                if (!piece) return '';
+                const lower = piece.toLowerCase();
+                const isWhite = piece === piece.toUpperCase(); // Huruf besar = putih
+                switch(lower) {
+                    case 'p': return 'fa-chess-pawn';
+                    case 'r': return 'fa-chess-rook';
+                    case 'n': return 'fa-chess-knight';
+                    case 'b': return 'fa-chess-bishop';
+                    case 'q': return 'fa-chess-queen';
+                    case 'k': return 'fa-chess-king';
+                    default: return '';
+                }
+            }
+
+            // Menentukan kelas warna (putih atau hitam) tapi semua icon putih sesuai permintaan
+            function getPieceColorClass(piece) {
+                if (!piece) return '';
+                // Semua icon dibuat putih dengan class white-piece,
+                // tapi untuk hitam kita beri black-piece agar bisa dibedakan samar (opsional)
+                // Sesuai permintaan: pion hitam juga putih. Tapi kita beda sedikit agar tahu itu hitam
+                return piece === piece.toUpperCase() ? 'white-piece' : 'black-piece';
+            }
+
+            // Status game
+            let selectedSquare = null; // { row, col }
+            let currentTurn = 'white'; // white atau black
+            let possibleMoves = []; // array posisi { row, col }
+
+            // Fungsi render board
+            function renderBoard() {
+                let html = '';
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const piece = board[row][col];
+                        const isLight = (row + col) % 2 === 0; // light square
+                        const squareClass = `square ${isLight ? 'light' : 'dark'}`;
+                        
+                        // Cek apakah kotak ini sedang dipilih
+                        const isSelected = selectedSquare && selectedSquare.row === row && selectedSquare.col === col;
+                        
+                        // Cek apakah termasuk possible move
+                        const isPossible = possibleMoves.some(m => m.row === row && m.col === col);
+                        
+                        let additionalClass = '';
+                        if (isSelected) additionalClass += ' selected';
+                        if (isPossible && !piece) additionalClass += ' possible-move'; // hanya kotak kosong
+                        
+                        // Icon
+                        let iconHtml = '';
+                        if (piece) {
+                            const icon = getPieceIcon(piece);
+                            const colorClass = getPieceColorClass(piece);
+                            iconHtml = `<i class="fas ${icon} ${colorClass}"></i>`;
+                        }
+                        
+                        html += `<div class="${squareClass}${additionalClass}" data-row="${row}" data-col="${col}">${iconHtml}</div>`;
+                    }
+                }
+                boardElement.innerHTML = html;
+                
+                // Update giliran
+                turnBadge.innerHTML = `<i class="fas ${currentTurn === 'white' ? 'fa-chess-pawn' : 'fa-chess-pawn'}"></i>`; 
+                // biar beda warnanya kita ubah teks
+                turnText.textContent = currentTurn === 'white' ? 'Putih' : 'Hitam';
+                // samar-samar ubah warna badge
+                turnBadge.style.borderColor = currentTurn === 'white' ? '#FF9F1C' : '#8AC6D0';
+            }
+
+            // Reset ke posisi awal
+            function resetGame() {
+                board = [
+                    ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'],
+                    ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['', '', '', '', '', '', '', ''],
+                    ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
+                    ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R']
+                ];
+                selectedSquare = null;
+                currentTurn = 'white';
+                possibleMoves = [];
+                renderBoard();
+            }
+
+            // Cek apakah suatu piece milik pemain yang sedang gilir
+            function isPieceBelongToCurrentTurn(piece) {
+                if (!piece) return false;
+                if (currentTurn === 'white' && piece === piece.toUpperCase()) return true;
+                if (currentTurn === 'black' && piece === piece.toLowerCase() && piece !== '') return true;
+                return false;
+            }
+
+            // Mendapatkan gerakan valid sederhana (tanpa aturan catur lengkap, hanya demonstrasi)
+            // Fungsi sederhana: pion maju 1, benteng rook straight, ksatria L, dll.
+            // Untuk demo, kita buat gerakan generik (tidak semua aturan)
+            function getValidMoves(row, col) {
+                const piece = board[row][col];
+                if (!piece) return [];
+                const moves = [];
+                const lower = piece.toLowerCase();
+                const isWhite = piece === piece.toUpperCase();
+
+                // Arah berdasarkan warna
+                const direction = isWhite ? -1 : 1; // putih di baris 6 & 7, hitam di 0 & 1
+
+                switch(lower) {
+                    case 'p': // pion
+                        // maju 1
+                        if (row + direction >= 0 && row + direction < 8 && !board[row + direction][col]) {
+                            moves.push({ row: row + direction, col });
+                        }
+                        // maju 2 dari awal
+                        if ((isWhite && row === 6) || (!isWhite && row === 1)) {
+                            if (!board[row + direction][col] && !board[row + 2*direction][col]) {
+                                moves.push({ row: row + 2*direction, col });
+                            }
+                        }
+                        // makan diagonal
+                        for (let dcol of [-1, 1]) {
+                            const r = row + direction;
+                            const c = col + dcol;
+                            if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                                const target = board[r][c];
+                                if (target && ((isWhite && target === target.toLowerCase()) || (!isWhite && target === target.toUpperCase()))) {
+                                    moves.push({ row: r, col: c });
+                                }
+                            }
+                        }
+                        break;
+                    case 'r': // benteng
+                        for (let d of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                            for (let step = 1; step < 8; step++) {
+                                const r = row + d[0]*step;
+                                const c = col + d[1]*step;
+                                if (r < 0 || r >= 8 || c < 0 || c >= 8) break;
+                                if (!board[r][c]) {
+                                    moves.push({ row: r, col: c });
+                                } else {
+                                    if ((isWhite && board[r][c] === board[r][c].toLowerCase()) || (!isWhite && board[r][c] === board[r][c].toUpperCase())) {
+                                        moves.push({ row: r, col: c });
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        break;
+                    case 'n': // kuda
+                        const knightMoves = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+                        for (let d of knightMoves) {
+                            const r = row + d[0];
+                            const c = col + d[1];
+                            if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                                if (!board[r][c] || ((isWhite && board[r][c] === board[r][c].toLowerCase()) || (!isWhite && board[r][c] === board[r][c].toUpperCase()))) {
+                                    moves.push({ row: r, col: c });
+                                }
+                            }
+                        }
+                        break;
+                    case 'b': // gajah
+                        for (let d of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+                            for (let step = 1; step < 8; step++) {
+                                const r = row + d[0]*step;
+                                const c = col + d[1]*step;
+                                if (r < 0 || r >= 8 || c < 0 || c >= 8) break;
+                                if (!board[r][c]) {
+                                    moves.push({ row: r, col: c });
+                                } else {
+                                    if ((isWhite && board[r][c] === board[r][c].toLowerCase()) || (!isWhite && board[r][c] === board[r][c].toUpperCase())) {
+                                        moves.push({ row: r, col: c });
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        break;
+                    case 'q': // ratu (gabungan benteng+gajah)
+                        for (let d of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]) {
+                            for (let step = 1; step < 8; step++) {
+                                const r = row + d[0]*step;
+                                const c = col + d[1]*step;
+                                if (r < 0 || r >= 8 || c < 0 || c >= 8) break;
+                                if (!board[r][c]) {
+                                    moves.push({ row: r, col: c });
+                                } else {
+                                    if ((isWhite && board[r][c] === board[r][c].toLowerCase()) || (!isWhite && board[r][c] === board[r][c].toUpperCase())) {
+                                        moves.push({ row: r, col: c });
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        break;
+                    case 'k': // raja (satu langkah)
+                        for (let dr = -1; dr <= 1; dr++) {
+                            for (let dc = -1; dc <= 1; dc++) {
+                                if (dr === 0 && dc === 0) continue;
+                                const r = row + dr;
+                                const c = col + dc;
+                                if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                                    if (!board[r][c] || ((isWhite && board[r][c] === board[r][c].toLowerCase()) || (!isWhite && board[r][c] === board[r][c].toUpperCase()))) {
+                                        moves.push({ row: r, col: c });
+                                    }
+                                }
+                            }
+                        }
+                        break;
+                    default: break;
+                }
+                return moves;
+            }
+
+            // Event handler klik pada papan
+            function handleSquareClick(e) {
+                const square = e.currentTarget;
+                const row = parseInt(square.dataset.row);
+                const col = parseInt(square.dataset.col);
+                const piece = board[row][col];
+
+                // Jika tidak ada yang dipilih sebelumnya
+                if (selectedSquare === null) {
+                    // Pilih piece hanya jika sesuai giliran
+                    if (piece && isPieceBelongToCurrentTurn(piece)) {
+                        selectedSquare = { row, col };
+                        possibleMoves = getValidMoves(row, col);
+                        renderBoard();
+                    }
+                } else {
+                    // Sudah ada piece terpilih
+                    const from = selectedSquare;
+                    
+                    // Cek apakah mengklik piece sendiri yang lain (ganti pilihan)
+                    if (piece && isPieceBelongToCurrentTurn(piece) && (from.row !== row || from.col !== col)) {
+                        // ganti seleksi ke piece baru
+                        selectedSquare = { row, col };
+                        possibleMoves = getValidMoves(row, col);
+                        renderBoard();
+                        return;
+                    }
+
+                    // Cek apakah langkah valid
+                    const isValidMove = possibleMoves.some(m => m.row === row && m.col === col);
+                    
+                    if (isValidMove) {
+                        // Lakukan perpindahan
+                        const pieceMoved = board[from.row][from.col];
+                        board[from.row][from.col] = '';
+                        board[row][col] = pieceMoved;
+
+                        // Ganti giliran
+                        currentTurn = currentTurn === 'white' ? 'black' : 'white';
+                        
+                        // Reset seleksi
+                        selectedSquare = null;
+                        possibleMoves = [];
+                        renderBoard();
+                    } else {
+                        // Klik di tempat tidak valid -> batalkan seleksi
+                        selectedSquare = null;
+                        possibleMoves = [];
+                        renderBoard();
+                    }
+                }
+            }
+
+            // Pasang event listener ke semua kotak
+            function attachListeners() {
+                document.querySelectorAll('.square').forEach(sq => {
+                    sq.removeEventListener('click', handleSquareClick);
+                    sq.addEventListener('click', handleSquareClick);
+                });
+            }
+
+            // Override render untuk pasang listener
+            const originalRender = renderBoard;
+            renderBoard = function() {
+                originalRender();
+                attachListeners();
+            };
+
+            // Reset button
+            resetBtn.addEventListener('click', () => {
+                resetGame();
+            });
+
+            // Inisialisasi
+            resetGame();
+        })();
+    </script>
+</body>
+</html>
